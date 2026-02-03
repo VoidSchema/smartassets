@@ -95,7 +95,7 @@ const data = {
       items: [
         {
           title: "Peminjaman",
-          url: "dashboard/staff/peminjaman",
+          url: "/dashboard/staff/peminjaman",
         },
       ],
     },
@@ -106,7 +106,7 @@ const data = {
       items: [
         {
           title: "Maintenance",
-          url: "dashboard/teknisi/maintenance",
+          url: "/dashboard/teknisi/maintenance",
         },
       ],
     },
