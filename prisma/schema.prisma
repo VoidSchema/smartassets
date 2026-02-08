@@ -4,54 +4,64 @@ generator client {
 
 datasource db {
   provider = "mysql"
-
 }
 
-// --- MASTER DATA ---
-
-model Pegawai {
-  idPegawai   Int      @id @default(autoincrement()) @map("id_pegawai")
-  nama        String   @map("nama")
-  username    String   @unique @map("username")
-  sandi       String   @map("sandi")
-  gender      Gender   @map("gender") // Menggunakan Enum lebih baik untuk gender
-  createdAt   DateTime @default(now()) @map("create_at")
-  updatedAt   DateTime @updatedAt @map("update_at")
-
-  // Relations
-  pengelola          PengelolaAset?
-  serahTerimaTerima  SerahTerimaAset[] @relation("PegawaiPenerima")
-  serahTerimaSerah   SerahTerimaAset[] @relation("PegawaiPenyerah")
-  pinjamTerima       PinjamAset[]      @relation("PinjamPenerima")
-  pinjamSerah        PinjamAset[]      @relation("PinjamPenyerah")
-  maintenances       MaintenanceAset[]
-  penghapusan        HapusAset[]
-
-  @@map("pegawai")
-}
+//
+// ============================
+// ENUMS
+// ============================
+//
 
 enum Gender {
   LAKI_LAKI
   PEREMPUAN
 }
 
-model PengelolaAset {
-  idPengelola Int      @id @default(autoincrement()) @map("id_pengelola")
-  idPegawai   Int      @unique @map("id_pegawai")
-  level       String   @map("level")
+enum Role {
+  ADMIN_INSTANSI     // Kelola pegawai + master data
+  STAFF              // Peminjaman & serah terima
+  TEKNISI            // Maintenance aset
+  PENGELOLA_ASET     // Approval aset & transaksi
+}
+
+//
+// ============================
+// MASTER DATA
+// ============================
+//
+
+model Pegawai {
+  idPegawai   Int      @id @default(autoincrement()) @map("id_pegawai")
+  nama        String   @map("nama")
+  username    String   @unique @map("username")
+  sandi       String   @map("sandi")
+
+  gender      Gender   @map("gender")
+  role        Role     @default(STAFF) @map("role")
+
   createdAt   DateTime @default(now()) @map("create_at")
   updatedAt   DateTime @updatedAt @map("update_at")
 
-  pegawai     Pegawai  @relation(fields: [idPegawai], references: [idPegawai])
+  // Relations
+  serahTerimaTerima  SerahTerimaAset[] @relation("PegawaiPenerima")
+  serahTerimaSerah   SerahTerimaAset[] @relation("PegawaiPenyerah")
 
-  @@map("pengelola_aset")
+  pinjamTerima       PinjamAset[]      @relation("PinjamPenerima")
+  pinjamSerah        PinjamAset[]      @relation("PinjamPenyerah")
+
+  maintenances       MaintenanceAset[]
+  penghapusan        HapusAset[]
+
+  @@map("pegawai")
 }
 
 model KategoriAset {
   idKategori   Int      @id @default(autoincrement()) @map("id_kategori_aset")
   kodeKategori String   @unique @map("kode_kategori")
   namaKategori String   @map("nama_kategori")
+
   deskripsi    String?  @db.Text @map("deskripsi_kategori")
+
   createdAt    DateTime @default(now()) @map("create_at")
   updatedAt    DateTime @updatedAt @map("update_at")
 
@@ -64,7 +74,9 @@ model LokasiAset {
   idLokasi     Int      @id @default(autoincrement()) @map("id_lokasi_aset")
   kodeLokasi   String   @unique @map("kode_lokasi_aset")
   namaLokasi   String   @map("nama_lokasi_aset")
+
   deskripsi    String?  @db.Text @map("deskripsi_lokasi_aset")
+
   createdAt    DateTime @default(now()) @map("create_at")
   updatedAt    DateTime @updatedAt @map("update_at")
 
@@ -76,16 +88,19 @@ model LokasiAset {
 model Aset {
   idAset         Int      @id @default(autoincrement()) @map("id_aset")
   kodeAset       String   @unique @map("kode_aset")
+
   idKategori     Int      @map("id_kategori_aset")
   idLokasi       Int      @map("id_lokasi_aset")
+
   namaAset       String   @map("nama_aset")
   statusAset     String   @map("status_aset")
+
   createdAt      DateTime @default(now()) @map("create_at")
   updatedAt      DateTime @updatedAt @map("update_at")
 
   kategori       KategoriAset @relation(fields: [idKategori], references: [idKategori])
   lokasi         LokasiAset   @relation(fields: [idLokasi], references: [idLokasi])
-  
+
   // Detail relations
   serahTerimaDetails SerahTerimaAsetDetail[]
   pinjamDetails      PinjamAsetDetail[]
@@ -95,17 +110,24 @@ model Aset {
   @@map("aset")
 }
 
-// --- TRANSAKSI ---
+//
+// ============================
+// TRANSAKSI SERAH TERIMA
+// ============================
+//
 
 model SerahTerimaAset {
   idSTA           Int      @id @default(autoincrement()) @map("id_sta")
+
   idPegawaiTerima Int      @map("id_pegawai_terima")
   idPegawaiSerah  Int      @map("id_pegawai_serah")
+
   createdAt       DateTime @default(now()) @map("create_at")
   updatedAt       DateTime @updatedAt @map("update_at")
 
   penerima        Pegawai  @relation("PegawaiPenerima", fields: [idPegawaiTerima], references: [idPegawai])
   penyerah        Pegawai  @relation("PegawaiPenyerah", fields: [idPegawaiSerah], references: [idPegawai])
+
   details         SerahTerimaAsetDetail[]
 
   @@map("serah_terima_aset")
@@ -113,9 +135,12 @@ model SerahTerimaAset {
 
 model SerahTerimaAsetDetail {
   idSTADetail    Int      @id @default(autoincrement()) @map("id_sta_detail")
+
   idSTA          Int      @map("id_sta")
   idAset         Int      @map("id_aset")
+
   statusSerah    String   @map("status_serah")
+
   createdAt      DateTime @default(now()) @map("create_at")
   updatedAt      DateTime @updatedAt @map("update_at")
 
@@ -125,15 +150,24 @@ model SerahTerimaAsetDetail {
   @@map("serah_terima_aset_detail")
 }
 
+//
+// ============================
+// TRANSAKSI PEMINJAMAN
+// ============================
+//
+
 model PinjamAset {
   idPinjam        Int      @id @default(autoincrement()) @map("id_pinjam")
+
   idPegawaiTerima Int      @map("id_pegawai_terima")
   idPegawaiSerah  Int      @map("id_pegawai_serah")
+
   createdAt       DateTime @default(now()) @map("create_at")
   updatedAt       DateTime @updatedAt @map("update_at")
 
   penerima        Pegawai  @relation("PinjamPenerima", fields: [idPegawaiTerima], references: [idPegawai])
   penyerah        Pegawai  @relation("PinjamPenyerah", fields: [idPegawaiSerah], references: [idPegawai])
+
   details         PinjamAsetDetail[]
 
   @@map("pinjam_aset")
@@ -141,9 +175,12 @@ model PinjamAset {
 
 model PinjamAsetDetail {
   idPinjamDetail Int      @id @default(autoincrement()) @map("id_pinjam_detail")
+
   idPinjam       Int      @map("id_pinjam")
   idAset         Int      @map("id_aset")
+
   statusKembali  String   @map("status_kembali")
+
   createdAt      DateTime @default(now()) @map("create_at")
   updatedAt      DateTime @updatedAt @map("update_at")
 
@@ -153,11 +190,20 @@ model PinjamAsetDetail {
   @@map("pinjam_aset_detail")
 }
 
+//
+// ============================
+// MAINTENANCE (TEKNISI)
+// ============================
+//
+
 model MaintenanceAset {
   idMaintenance     Int      @id @default(autoincrement()) @map("id_maintenance")
+
   idPegawai         Int      @map("id_pegawai")
   idAset            Int      @map("id_aset")
+
   statusMaintenance String   @map("status_maintenance")
+
   createdAt         DateTime @default(now()) @map("create_at")
   updatedAt         DateTime @updatedAt @map("update_at")
 
@@ -167,13 +213,22 @@ model MaintenanceAset {
   @@map("maintenance_aset")
 }
 
+//
+// ============================
+// PENGHAPUSAN ASET
+// ============================
+//
+
 model HapusAset {
   idHapus        Int      @id @default(autoincrement()) @map("id_hapus")
+
   idPegawai      Int      @map("id_pegawai")
+
   createdAt      DateTime @default(now()) @map("create_at")
   updatedAt      DateTime @updatedAt @map("update_at")
 
   pegawai        Pegawai  @relation(fields: [idPegawai], references: [idPegawai])
+
   details        HapusAsetDetail[]
 
   @@map("hapus_aset")
@@ -181,8 +236,10 @@ model HapusAset {
 
 model HapusAsetDetail {
   idHapusDetail  Int      @id @default(autoincrement()) @map("id_hapus_detail")
+
   idHapus        Int      @map("id_hapus")
   idAset         Int      @map("id_aset")
+
   createdAt      DateTime @default(now()) @map("create_at")
   updatedAt      DateTime @updatedAt @map("update_at")
 
